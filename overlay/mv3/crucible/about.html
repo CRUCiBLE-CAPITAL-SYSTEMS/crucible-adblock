@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<!--
+  crucible/about.html v1.0.0 — About, licenses and attributions for the CRUCiBLE Ad & Tracker Blocker.
+  The ONLY screen that names the upstream projects (required by their licenses).
+  Author: CRUCiBLE CAPiTAL SYSTEMS LLC (Claude Opus 5.5 for Wyatt Shaw), 2026-11-11 · License: GPLv3
+  Replaces: nothing · Deactivate-safe: yes (static page)
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>About — CRUCiBLE Ad &amp; Tracker Blocker</title>
+<style>
+  body{background:#0b0805;color:#fff;font:15px/1.55 Inter,system-ui,-apple-system,sans-serif;margin:0;padding:24px 16px}
+  main{max-width:760px;margin:0 auto}
+  h1{color:#ffb347;font-size:22px;margin:0 0 4px} h2{color:#ffe28a;font-size:16px;margin:24px 0 8px}
+  a{color:#ffe28a} p{margin:6px 0} .free{color:#ffb347;font-weight:700}
+  table{border-collapse:collapse;width:100%;font-size:13.5px} td{border-bottom:1px solid #2a1f12;padding:5px 6px;vertical-align:top}
+</style>
+</head>
+<body><main>
+<h1>CRUCiBLE Ad &amp; Tracker Blocker</h1>
+<p>Version <span id="ver"></span> · <span class="free">Free for everyone</span> — no account, no tier, no trial.</p>
+<p>Blocks ads, trackers, malware and scam sites in your browser. Your browsing never leaves this device:
+the blocklists are built into the extension and every check happens locally.</p>
+
+<h2>Source code &amp; license</h2>
+<p>This extension is free software under the
+<a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU General Public License v3</a>
+(full text in <a href="/LICENSE.txt" target="_blank">LICENSE.txt</a>).
+Source: <a href="https://github.com/CRUCiBLE-CAPITAL-SYSTEMS/crucible-adblock" target="_blank" rel="noopener">github.com/CRUCiBLE-CAPITAL-SYSTEMS/crucible-adblock</a>.</p>
+
+<h2>Built on</h2>
+<p><b>uBlock Origin Lite</b> and <b>uBlock Origin</b> — Copyright © Raymond Hill and contributors, GPLv3
+(<a href="https://github.com/gorhill/uBlock" target="_blank" rel="noopener">github.com/gorhill/uBlock</a>).
+The CRUCiBLE edition adds its own branding, popup panel, counters and scam list; the blocking engine is theirs,
+unmodified. CRUCiBLE is not affiliated with or endorsed by the uBlock Origin project.</p>
+<p>Also included: CodeMirror (MIT), CSSTree (MIT), Inter font (SIL Open Font License 1.1), Font Awesome 4.7 icons
+(SIL OFL 1.1 / MIT). Each license text ships inside the extension next to its files.</p>
+
+<h2>Filter lists</h2>
+<p>Each list keeps its own license; follow the links for terms and maintainers.</p>
+<table id="lists"><tbody></tbody></table>
+</main>
+<script src="about.js"></script>
+</body>
+</html>

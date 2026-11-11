@@ -1,0 +1,24 @@
+#!/bin/zsh
+# build.sh v1.0.0 — build the CRUCiBLE Ad & Tracker Blocker from the pinned upstream engine.
+# Fetches upstream at the commit in ./UPSTREAM (shallow, into ../_upstream/uBlock), builds the stock MV3 target,
+# then applies the CRUCiBLE overlay (tools/apply-overlay.mjs). Nothing is published; output goes to dist/<target>.
+# Author: CRUCiBLE CAPiTAL SYSTEMS LLC (Claude Opus 5.5 for Wyatt Shaw), 2026-11-11 · License: GPLv3
+# Replaces: nothing · Deactivate-safe: yes (writes only dist/ and ../_upstream)
+# Usage: ./build.sh <chromium|edge>
+set -euo pipefail
+cd "${0:A:h}"
+TARGET="${1:-chromium}"
+case "$TARGET" in chromium|edge) ;; *) echo "usage: ./build.sh <chromium|edge>" >&2; exit 2;; esac
+PIN=$(grep -E '^commit ' UPSTREAM | awk '{print $2}')
+UP="../_upstream/uBlock"
+if [ ! -d "$UP/.git" ]; then
+  mkdir -p ../_upstream
+  git -C ../_upstream init -q uBlock
+  git -C "$UP" remote add origin https://github.com/gorhill/uBlock.git
+fi
+if [ "$(git -C "$UP" rev-parse HEAD 2>/dev/null || true)" != "$PIN" ]; then
+  git -C "$UP" fetch -q --depth 1 origin "$PIN" && git -C "$UP" checkout -q FETCH_HEAD
+fi
+git -C "$UP" submodule update -q --init --depth 1
+make -C "$UP" "mv3-$TARGET" >/dev/null
+node tools/apply-overlay.mjs "$UP/dist/build/uBOLite.$TARGET" "dist/$TARGET" "$UP"

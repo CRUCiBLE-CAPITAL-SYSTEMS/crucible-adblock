@@ -1,0 +1,40 @@
+/*******************************************************************************
+ * crucible/popup-addon.css v1.0.0 — CRUCiBLE panel styles (brand: deep forge black, amber fire, white text)
+ * Author: CRUCiBLE CAPiTAL SYSTEMS LLC (Claude Opus 5.5 for Wyatt Shaw), 2026-11-11 · License: GPLv3
+ * Replaces: nothing · Deactivate-safe: yes — remove the <link> from popup.html
+ ******************************************************************************/
+#crucible-panel{--cr-bg:#0b0805;--cr-card:#17110a;--cr-amber:#ffb347;--cr-gold:#ffe28a;--cr-red:#ff4d4d;
+  background:var(--cr-bg);color:#fff;padding:12px 12px 10px;font:13px/1.35 Inter,system-ui,-apple-system,sans-serif;
+  border-bottom:2px solid var(--cr-amber);min-width:300px}
+#crucible-panel .cr-head{display:flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.3px}
+#crucible-panel .cr-head img{width:22px;height:22px}
+#crucible-panel .cr-head b{color:var(--cr-amber)}
+#crucible-panel .cr-free{margin-left:auto;background:var(--cr-amber);color:#0b0805;font-weight:800;font-size:10px;
+  padding:2px 6px;border-radius:4px}
+#crucible-panel .cr-note{margin-top:10px;background:#2a1a08;border:1px solid var(--cr-amber);border-radius:8px;
+  padding:8px 10px;color:var(--cr-gold);display:flex;gap:8px;align-items:flex-start}
+#crucible-panel .cr-note[hidden]{display:none}
+#crucible-panel .cr-note button{flex:none;background:var(--cr-amber);color:#0b0805;border:0;border-radius:5px;
+  padding:4px 8px;font-weight:700;cursor:pointer}
+#crucible-panel .cr-counts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#crucible-panel .cr-counts div{background:var(--cr-card);border-radius:8px;padding:8px 10px}
+#crucible-panel .cr-counts b{display:block;font-size:22px;color:var(--cr-amber);font-variant-numeric:tabular-nums}
+#crucible-panel .cr-counts span{color:#fff;font-size:11.5px}
+#crucible-panel .cr-counts small{color:var(--cr-gold)}
+#crucible-panel .cr-toggle{display:flex;align-items:center;gap:10px;margin-top:10px;background:var(--cr-card);
+  border-radius:8px;padding:9px 10px;cursor:pointer}
+#crucible-panel .cr-toggle input{position:absolute;opacity:0;pointer-events:none}
+#crucible-panel .cr-track{flex:none;width:38px;height:22px;border-radius:11px;background:#5a2a2a;position:relative;transition:.15s}
+#crucible-panel .cr-track::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;
+  background:#fff;transition:.15s}
+#crucible-panel input:checked + .cr-track{background:var(--cr-amber)}
+#crucible-panel input:checked + .cr-track::after{left:19px}
+#crucible-panel input:disabled + .cr-track{opacity:.5}
+#crucible-panel .cr-label{color:#fff;word-break:break-all}
+#crucible-panel .cr-label i{font-style:normal;font-weight:800;color:var(--cr-amber)}
+#crucible-panel .cr-actions{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+#crucible-panel .cr-actions button{background:transparent;color:var(--cr-gold);border:1px solid var(--cr-gold);
+  border-radius:6px;padding:5px 10px;cursor:pointer;font-weight:600}
+#crucible-panel .cr-actions a{color:var(--cr-gold);font-size:11.5px}
+#crucible-panel .cr-upsell{display:block;margin-top:10px;color:var(--cr-amber);font-size:11.5px;text-decoration:none}
+#crucible-panel .cr-upsell:hover{text-decoration:underline}

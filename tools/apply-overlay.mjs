@@ -1,0 +1,160 @@
+/*******************************************************************************
+ * tools/apply-overlay.mjs v1.0.0 — turn a stock MV3 build into the CRUCiBLE Ad & Tracker Blocker.
+ * Steps (upstream code is copied, never edited in place):
+ *   1. copy the stock build to the output dir
+ *   2. add crucible/ (popup panel, counter worker, About page) + CRUCiBLE icons
+ *   3. compile the CRUCiBLE scam list into a ruleset; register it (enabled) + enable LAN-intrusion block
+ *   4. manifest: background worker -> crucible/sw.js, homepage, author
+ *   5. rebrand user-visible strings in every locale (vendor names stay only on the About/license page)
+ *   6. popup.html: load the CRUCiBLE panel
+ *   7. non-block-ids.json: allow/header rule ids, so counters only count real blocks
+ *   8. ship third-party license texts the stock build omits
+ *   9. report any vendor name still visible in UI files (build fails if one is found)
+ * Author:  CRUCiBLE CAPiTAL SYSTEMS LLC (Claude Opus 5.5 for Wyatt Shaw), 2026-11-11 · License: GPLv3
+ * Replaces: nothing · Deactivate-safe: yes (writes only the output dir)
+ * Usage:   node tools/apply-overlay.mjs <stockBuildDir> <outDir> <upstreamRepoDir>
+ ******************************************************************************/
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+
+const [ stock, out, upstream ] = process.argv.slice(2);
+if ( !stock || !out || !upstream ) {
+    console.error('usage: apply-overlay.mjs <stockBuildDir> <outDir> <upstreamRepoDir>'); process.exit(2);
+}
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const rd = f => JSON.parse(fs.readFileSync(path.join(out, f), 'utf8'));
+const wr = (f, o) => fs.writeFileSync(path.join(out, f), typeof o === 'string' ? o : JSON.stringify(o, null, 1));
+
+const NAME = 'CRUCiBLE Ad & Tracker Blocker';
+const SHORT = 'CRUCiBLE Blocker';
+const DESC = 'Free ad, tracker, malware and scam blocker from CRUCiBLE SECURiTY. Your browsing never leaves your device.';
+const HOME = 'https://www.gocruciblesecurity.com/blocker';
+const EXTRA_ON = [ 'block-lan' ];
+
+// 1
+fs.rmSync(out, { recursive: true, force: true });
+fs.cpSync(stock, out, { recursive: true });
+fs.rmSync(path.join(out, 'log.txt'), { force: true });
+
+// 2
+fs.cpSync(path.join(root, 'overlay/mv3/crucible'), path.join(out, 'crucible'), { recursive: true });
+for ( const f of fs.readdirSync(path.join(root, 'overlay/img/png')) ) {
+    fs.copyFileSync(path.join(root, 'overlay/img/png', f), path.join(out, 'img', f));
+}
+
+// 3
+execFileSync('node', [ path.join(root, 'tools/build-crucible-list.mjs'), out ], { stdio: 'inherit' });
+fs.renameSync(path.join(out, 'crucible-scam.hosts'), path.join(out, 'crucible/crucible-scam.hosts'));
+const nScam = rd('rulesets/main/crucible-scam.json').reduce((n, r) => n + r.condition.requestDomains.length, 0);
+const details = rd('rulesets/ruleset-details.json').filter(d => d.id !== 'crucible-scam');
+for ( const d of details ) { if ( EXTRA_ON.includes(d.id) ) { d.enabled = true; } }
+details.unshift({
+    id: 'crucible-scam', name: 'CRUCiBLE – Scam & phishing sites', group: 'malware', enabled: true,
+    homeURL: HOME,
+    filters: { total: nScam, accepted: nScam, rejected: 0 },
+    rules: { total: nScam ? 1 : 0, plain: nScam ? 1 : 0, regex: 0, strictblock: nScam ? 1 : 0, rejected: 0 },
+    css: { generic: 0, specific: 0 },
+});
+wr('rulesets/ruleset-details.json', details);
+
+// 4
+const m = rd('manifest.json');
+m.background = { service_worker: '/crucible/sw.js', type: 'module' };
+m.homepage_url = HOME;
+m.short_name = SHORT;
+m.author = 'CRUCiBLE CAPiTAL SYSTEMS LLC';
+const res = m.declarative_net_request.rule_resources.filter(r => r.id !== 'crucible-scam');
+for ( const r of res ) { if ( EXTRA_ON.includes(r.id) ) { r.enabled = true; } }
+res.unshift({ id: 'crucible-scam', enabled: true, path: '/rulesets/main/crucible-scam.json' });
+m.declarative_net_request.rule_resources = res;
+delete m.update_url;
+wr('manifest.json', m);
+
+// 5
+const BRAND = [
+    [ /uBlock Origin Lite/g, SHORT ], [ /uBO Lite/g, SHORT ], [ /uBlock Origin/g, SHORT ],
+    [ /\buBOL\b/g, SHORT ], [ /\buBO\b/g, SHORT ], [ /\buBlock₀?/g, SHORT ],
+];
+for ( const loc of fs.readdirSync(path.join(out, '_locales')) ) {
+    const f = `_locales/${loc}/messages.json`;
+    const msgs = rd(f);
+    for ( const [ k, v ] of Object.entries(msgs) ) {
+        if ( typeof v.message !== 'string' ) { continue; }
+        if ( k === 'extName' ) { v.message = NAME; continue; }
+        if ( k === 'extShortName' ) { v.message = SHORT; continue; }
+        if ( k === 'extShortDesc' && loc === 'en' ) { v.message = DESC; continue; }
+        for ( const [ re, to ] of BRAND ) { v.message = v.message.replace(re, to); }
+    }
+    wr(f, msgs);
+}
+
+// 5b — user-visible text and links in the stock pages (ids/classes/file names are internal and stay)
+const LINKS = [
+    [ 'https://github.com/uBlockOrigin/uBOL-home/wiki/Privacy-policy', 'https://www.gocruciblesecurity.com/privacy-policy' ],
+    [ 'https://github.com/uBlockOrigin/uBOL-home/releases', 'https://github.com/CRUCiBLE-CAPITAL-SYSTEMS/crucible-adblock/releases' ],
+    [ 'https://github.com/uBlockOrigin/uBOL-home/wiki', HOME ],
+    [ 'https://github.com/gorhill/uBlock/wiki/Strict-blocking', HOME ],
+    [ 'href="https://github.com/gorhill/uBlock" data-i18n="aboutCode"', 'href="https://github.com/CRUCiBLE-CAPITAL-SYSTEMS/crucible-adblock" data-i18n="aboutCode"' ],
+];
+// Contributor / translation / filter-list credits in the settings "About" tab are attribution and stay.
+const CREDITS = [ 'https://github.com/gorhill/uBlock/graphs/contributors', 'https://crowdin.com/project/ublock',
+    'https://github.com/uBlockOrigin/uAssets/graphs/contributors' ];
+for ( const f of fs.readdirSync(out).filter(f => f.endsWith('.html')) ) {
+    let t = fs.readFileSync(path.join(out, f), 'utf8');
+    for ( const [ a, b ] of LINKS ) { t = t.split(a).join(b); }
+    t = t.replace(/<title>([^<]*)<\/title>/g, (s, x) => `<title>${x.replace(/uBO Lite|uBlock Origin Lite|uBO/g, SHORT)}</title>`)
+         .replace(/alt="uBO Lite"/g, `alt="${SHORT}"`);
+    fs.writeFileSync(path.join(out, f), t);
+}
+fs.copyFileSync(path.join(root, 'overlay/img/crucible-blocker.svg'), path.join(out, 'img/ublock.svg'));
+
+// 6
+let html = fs.readFileSync(path.join(out, 'popup.html'), 'utf8');
+if ( !html.includes('crucible/popup-addon') ) {
+    html = html.replace('</head>', '<link rel="stylesheet" href="crucible/popup-addon.css">\n</head>')
+               .replace('</body>', '<script src="crucible/popup-addon.js" type="module"></script>\n</body>');
+}
+wr('popup.html', html);
+
+// 7
+const nonBlock = {};
+for ( const r of m.declarative_net_request.rule_resources ) {
+    const rules = JSON.parse(fs.readFileSync(path.join(out, r.path), 'utf8'));
+    const ids = rules.filter(x => x.action.type !== 'block' && x.action.type !== 'redirect').map(x => x.id);
+    if ( ids.length ) { nonBlock[r.id] = ids; }
+}
+wr('crucible/non-block-ids.json', JSON.stringify(nonBlock));
+
+// 8
+fs.mkdirSync(path.join(out, 'crucible/licenses'), { recursive: true });
+fs.copyFileSync(path.join(upstream, 'src/img/fontawesome/LICENSE.txt'), path.join(out, 'crucible/licenses/font-awesome-4.7.LICENSE.txt'));
+fs.copyFileSync(path.join(root, 'LICENSE'), path.join(out, 'LICENSE.txt'));
+
+// 9 — vendor names must not show anywhere a user looks (About/licenses and code comments excepted)
+const visible = [];
+const skip = /\/(crucible\/about\.html|crucible\/licenses\/|lib\/|rulesets\/|web_accessible_resources\/|js\/|LICENSE|README)/;
+const walk = d => {
+    for ( const e of fs.readdirSync(d, { withFileTypes: true }) ) {
+        const p = path.join(d, e.name);
+        if ( e.isDirectory() ) { walk(p); continue; }
+        const rel = '/' + path.relative(out, p);
+        if ( skip.test(rel) || !/\.(html|json)$/.test(e.name) ) { continue; }
+        let t = fs.readFileSync(p, 'utf8');
+        if ( rel.startsWith('/_locales/') ) {          // only what is displayed, not translator notes
+            t = Object.values(JSON.parse(t)).map(v => v.message || '').join('\n');
+        } else if ( e.name.endsWith('.html') ) {       // ids, classes and file paths are never displayed
+            t = t.replace(/\s(id|class|src|data-[a-z-]+)="[^"]*"/g, '');
+            for ( const c of CREDITS ) { t = t.split(c).join(''); }
+        }
+        const hit = t.match(/uBlock|uBO(L| Lite)?\b|gorhill|uBOL-home/);
+        if ( hit ) { visible.push(`${rel}: "${hit[0]}"`); }
+    }
+};
+walk(out);
+if ( visible.length ) {
+    console.error('VENDOR NAMES STILL VISIBLE:\n  ' + visible.join('\n  '));
+    process.exit(1);
+}
+console.log(`overlay OK -> ${out}  (scam domains ${nScam}, rulesets ${res.length}, non-block lists ${Object.keys(nonBlock).length})`);

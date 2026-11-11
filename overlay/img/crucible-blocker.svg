@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- crucible-blocker.svg v1.0.0 — CRUCiBLE Ad & Tracker Blocker icon (original artwork, placeholder pending
+     Wyatt's approval): forge-amber shield with a block bar on deep forge black.
+     Author: CRUCiBLE CAPiTAL SYSTEMS LLC (Claude Opus 5.5 for Wyatt Shaw), 2026-11-11 · License: GPLv3
+     Replaces: upstream icons in the built extension · Deactivate-safe: yes -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="fire" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe28a"/>
+      <stop offset=".55" stop-color="#ffb347"/>
+      <stop offset="1" stop-color="#e2731f"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="28" fill="#0b0805"/>
+  <path d="M64 14 L104 28 V62 C104 88 87 106 64 116 C41 106 24 88 24 62 V28 Z" fill="url(#fire)"/>
+  <path d="M64 26 L94 37 V62 C94 82 81 96 64 104 C47 96 34 82 34 62 V37 Z" fill="#0b0805"/>
+  <rect x="42" y="56" width="44" height="14" rx="4" fill="url(#fire)"/>
+</svg>

@@ -1,0 +1,134 @@
+/*******************************************************************************
+ * crucible/popup-addon.js v1.1.0 — CRUCiBLE Ad & Tracker Blocker popup panel
+ * Purpose:   One-screen CRUCiBLE panel on top of the stock popup: blocked on this page + all-time,
+ *            big on/off for this site, "Report a broken site" (to CRUCiBLE, hostname only, user-initiated),
+ *            a one-time Chrome-only limits notice, and the free-bonus link to the paid security tiers.
+ *            Free for everyone: no login, no tier check anywhere.
+ * Author:    CRUCiBLE CAPiTAL SYSTEMS LLC (Claude Opus 5.5 for Wyatt Shaw), 2026-11-11
+ * License:   GPLv3
+ * Replaces:  the stock popup's "Report" button (which filed a public issue with the upstream project)
+ * v1.1.0:    counts come from crucible/tally.js directly (message reply was swallowed by the stock background)
+ * Deactivate-safe: yes — remove the two crucible/popup-addon.* tags from popup.html
+ ******************************************************************************/
+
+import { countBlocks, tally } from '/crucible/tally.js';
+
+const SITE = 'https://www.gocruciblesecurity.com';
+const CHROME_NOTE = 'Chrome limits ad blockers. Blocking is weaker, especially on YouTube. For full protection use Firefox, Edge or Brave.';
+const NOTE_KEY = 'crucibleChromeNoteSeen';
+
+const $ = s => document.querySelector(s);
+const send = msg => chrome.runtime.sendMessage(msg);
+const fmt = n => Number(n || 0).toLocaleString();
+
+// Google Chrome only — not Edge, Brave, Opera, Vivaldi (all Chromium too).
+async function isGoogleChrome() {
+    if ( navigator.brave && typeof navigator.brave.isBrave === 'function' ) { return false; }
+    const brands = (navigator.userAgentData && navigator.userAgentData.brands || []).map(b => b.brand);
+    if ( brands.length === 0 ) { return false; }
+    if ( brands.some(b => /Edge|Opera|Vivaldi|Brave|Yandex/i.test(b)) ) { return false; }
+    return brands.some(b => b === 'Google Chrome');
+}
+
+function panel() {
+    const el = document.createElement('section');
+    el.id = 'crucible-panel';
+    el.innerHTML = `
+      <div class="cr-head"><img src="/img/icon_32.png" alt=""><span>CRUCiBLE <b>Ad &amp; Tracker Blocker</b></span>
+        <span class="cr-free">FREE</span></div>
+      <div id="cr-chrome-note" class="cr-note" hidden><span></span><button type="button" id="cr-note-ok">Got it</button></div>
+      <div class="cr-counts">
+        <div><b id="cr-page">—</b><span>blocked on this page</span></div>
+        <div><b id="cr-all">—</b><span>blocked since install<small id="cr-atleast"> (at least)</small></span></div>
+      </div>
+      <label class="cr-toggle"><input type="checkbox" id="cr-site"><span class="cr-track"></span>
+        <span class="cr-label">Protection on <b id="cr-host">this site</b>: <i id="cr-state">…</i></span></label>
+      <div class="cr-actions">
+        <button type="button" id="cr-report">Report a broken site</button>
+        <a id="cr-about" href="/crucible/about.html" target="_blank">About &amp; licenses</a>
+      </div>
+      <a class="cr-upsell" href="${SITE}/pricing?utm_source=blocker" target="_blank" rel="noopener">
+        Free bonus from CRUCiBLE SECURiTY — get full device &amp; website protection →</a>`;
+    return el;
+}
+
+async function currentTab() {
+    const [ tab ] = await chrome.tabs.query({ active: true, currentWindow: true });
+    return tab;
+}
+
+async function pageCount(tabId) {
+    try {
+        return (await countBlocks({ tabId })).n;
+    } catch {
+        return null;   // API quota — show "—" rather than a made-up number
+    }
+}
+
+async function main() {
+    document.body.prepend(panel());   // (#uBO-popup-panel is the <html> element, not a container)
+    const tab = await currentTab();
+    let url = null;
+    try { url = new URL(tab.url); } catch {}
+    const hostname = url && /^https?:$/.test(url.protocol) ? url.hostname : '';
+
+    // Counts
+    const pc = tab ? await pageCount(tab.id) : null;
+    $('#cr-page').textContent = pc === null ? '—' : fmt(pc);
+    const st = await tally().catch(( ) => null);
+    $('#cr-all').textContent = st ? fmt(st.total) : '—';
+
+    // Per-site on/off (off = filtering mode 0 "no filtering"; on = the user's default mode)
+    const siteBox = $('#cr-site');
+    if ( hostname === '' ) {
+        siteBox.disabled = true;
+        $('#cr-host').textContent = 'this page';
+        $('#cr-state').textContent = 'not available here';
+    } else {
+        $('#cr-host').textContent = hostname;
+        const details = await send({ what: 'popupPanelData', origin: url.origin, hostname }).catch(( ) => null);
+        const level = details && typeof details.level === 'number' ? details.level : 1;
+        siteBox.checked = level > 0;
+        $('#cr-state').textContent = siteBox.checked ? 'ON' : 'OFF';
+        siteBox.addEventListener('change', async ( ) => {
+            siteBox.disabled = true;
+            let target = 0;
+            if ( siteBox.checked ) {
+                const def = await send({ what: 'getDefaultFilteringMode' }).catch(( ) => 1);
+                target = typeof def === 'number' && def > 0 ? def : 1;
+            }
+            const actual = await send({ what: 'setFilteringMode', hostname, level: target }).catch(( ) => level);
+            siteBox.checked = actual > 0;
+            $('#cr-state').textContent = siteBox.checked ? 'ON' : 'OFF';
+            siteBox.disabled = false;
+            chrome.tabs.reload(tab.id);
+        });
+    }
+
+    // Report a broken site: to CRUCiBLE, hostname only, only when the user clicks.
+    $('#cr-report').addEventListener('click', ( ) => {
+        const u = new URL(`${SITE}/contact`);
+        u.searchParams.set('topic', 'blocker-broken-site');
+        if ( hostname ) { u.searchParams.set('site', hostname); }
+        chrome.tabs.create({ url: u.href });
+        window.close();
+    });
+    const stock = document.querySelector('#gotoReport');
+    if ( stock ) { stock.style.display = 'none'; }
+
+    // One-time Chrome limits notice (Google Chrome only).
+    if ( await isGoogleChrome() ) {
+        const seen = (await chrome.storage.local.get(NOTE_KEY))[NOTE_KEY];
+        if ( !seen ) {
+            const n = $('#cr-chrome-note');
+            n.querySelector('span').textContent = CHROME_NOTE;
+            n.hidden = false;
+            $('#cr-note-ok').addEventListener('click', async ( ) => {
+                await chrome.storage.local.set({ [NOTE_KEY]: Date.now() });
+                n.hidden = true;
+            });
+        }
+    }
+}
+
+main();

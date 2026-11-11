@@ -1,0 +1,10 @@
+# crucible-scam.txt v1.0.0 — CRUCiBLE scam & phishing domain list (source for the "crucible-scam" ruleset)
+# Format: one hostname per line; "#" comments. Subdomains are covered automatically.
+# Sources: domains CRUCiBLE SECURiTY has confirmed as scam/phishing from its own scanner and mail-guard data.
+#          Optional build-time merge from CRUCIBLE_SCAM_SOURCE_URL (newline list) — see tools/build-crucible-list.mjs.
+# Rule:    only confirmed entries. Never add a guess; a wrong entry blocks a real business.
+# Author:  CRUCiBLE CAPiTAL SYSTEMS LLC (Claude Opus 5.5 for Wyatt Shaw), 2026-11-11 · License: GPLv3
+# Deactivate-safe: yes — an empty list compiles to an empty, harmless ruleset.
+
+# Permanent self-test entry (this hostname does not exist; it proves the list is active):
+blocker-test.gocruciblesecurity.com
