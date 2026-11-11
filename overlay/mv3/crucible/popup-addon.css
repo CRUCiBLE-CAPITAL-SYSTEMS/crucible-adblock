@@ -38,3 +38,9 @@
 #crucible-panel .cr-actions a{color:var(--cr-gold);font-size:11.5px}
 #crucible-panel .cr-upsell{display:block;margin-top:10px;color:var(--cr-amber);font-size:11.5px;text-decoration:none}
 #crucible-panel .cr-upsell:hover{text-decoration:underline}
+/* v1.1.0 (2026-11-11): free-account card + signed-in footer */
+#crucible-panel .cr-gate{margin:10px 0 0;color:#ffe28a}
+#crucible-panel .cr-cta{display:block;width:100%;margin-top:10px;background:var(--cr-amber);color:#0b0805;border:0;border-radius:8px;
+  padding:10px;font-weight:800;cursor:pointer}
+#crucible-panel .cr-acct{margin-top:8px;font-size:11.5px;color:#fff}
+#crucible-panel .cr-acct a{color:var(--cr-gold)}

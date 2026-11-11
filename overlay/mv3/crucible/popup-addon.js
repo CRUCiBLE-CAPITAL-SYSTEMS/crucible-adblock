@@ -1,19 +1,20 @@
 /*******************************************************************************
- * crucible/popup-addon.js v1.1.0 — CRUCiBLE Ad & Tracker Blocker popup panel
+ * crucible/popup-addon.js v1.2.0 — CRUCiBLE Ad & Tracker Blocker popup panel
  * Purpose:   One-screen CRUCiBLE panel on top of the stock popup: blocked on this page + all-time,
  *            big on/off for this site, "Report a broken site" (to CRUCiBLE, hostname only, user-initiated),
  *            a one-time Chrome-only limits notice, and the free-bonus link to the paid security tiers.
- *            Free for everyone: no login, no tier check anywhere.
+ *            Free with a FREE account (Wyatt 2026-11-11): signed out -> a create-account/sign-in card instead of
+ *            the panel (blocking is off until sign-in, see crucible/sw.js); signed in -> email + Sign out.
  * Author:    CRUCiBLE CAPiTAL SYSTEMS LLC (Claude Opus 5.5 for Wyatt Shaw), 2026-11-11
  * License:   GPLv3
  * Replaces:  the stock popup's "Report" button (which filed a public issue with the upstream project)
+ * v1.2.0:    account card + signed-in footer (free account required).
  * v1.1.0:    counts come from crucible/tally.js directly (message reply was swallowed by the stock background)
  * Deactivate-safe: yes — remove the two crucible/popup-addon.* tags from popup.html
  ******************************************************************************/
 
 import { countBlocks, tally } from '/crucible/tally.js';
-
-const SITE = 'https://www.gocruciblesecurity.com';
+import { getSession, signOut, SITE } from '/crucible/account.js';
 const CHROME_NOTE = 'Chrome limits ad blockers. Blocking is weaker, especially on YouTube. For full protection use Firefox, Edge or Brave.';
 const NOTE_KEY = 'crucibleChromeNoteSeen';
 
@@ -48,7 +49,20 @@ function panel() {
         <a id="cr-about" href="/crucible/about.html" target="_blank">About &amp; licenses</a>
       </div>
       <a class="cr-upsell" href="${SITE}/pricing?utm_source=blocker" target="_blank" rel="noopener">
-        Free bonus from CRUCiBLE SECURiTY — get full device &amp; website protection →</a>`;
+        Free bonus from CRUCiBLE SECURiTY — get full device &amp; website protection →</a>
+      <div class="cr-acct">Signed in as <b id="cr-email"></b> · <a href="#" id="cr-signout">Sign out</a></div>`;
+    return el;
+}
+
+function signedOutCard() {
+    const el = document.createElement('section');
+    el.id = 'crucible-panel';
+    el.innerHTML = `
+      <div class="cr-head"><img src="/img/icon_32.png" alt=""><span>CRUCiBLE <b>Ad &amp; Tracker Blocker</b></span>
+        <span class="cr-free">FREE</span></div>
+      <p class="cr-gate">Blocking is <b>off</b>. It's free — create your free CRUCiBLE SECURiTY account (no card) or sign in,
+        and ads, trackers and scam sites are blocked right away.</p>
+      <button type="button" id="cr-signin" class="cr-cta">Create free account / Sign in</button>`;
     return el;
 }
 
@@ -66,7 +80,22 @@ async function pageCount(tabId) {
 }
 
 async function main() {
+    const session = await getSession();
+    if ( !session ) {
+        document.body.prepend(signedOutCard());   // (#uBO-popup-panel is the <html> element, not a container)
+        $('#cr-signin').addEventListener('click', ( ) => {
+            chrome.tabs.create({ url: chrome.runtime.getURL('/crucible/welcome.html') });
+            window.close();
+        });
+        return;
+    }
     document.body.prepend(panel());   // (#uBO-popup-panel is the <html> element, not a container)
+    $('#cr-email').textContent = session.user.email || '';
+    $('#cr-signout').addEventListener('click', async ev => {
+        ev.preventDefault();
+        await signOut();
+        window.close();
+    });
     const tab = await currentTab();
     let url = null;
     try { url = new URL(tab.url); } catch {}

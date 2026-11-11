@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!--
+  crucible/welcome.html v1.0.0 — first-run screen: create a FREE CRUCiBLE SECURiTY account or sign in.
+  Blocking starts as soon as the user is signed in (crucible/sw.js gate). No card, no paywall.
+  Author: CRUCiBLE CAPiTAL SYSTEMS LLC (Claude Opus 5.5 for Wyatt Shaw), 2026-11-11 · License: GPLv3
+  Replaces: nothing · Deactivate-safe: yes
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Welcome — CRUCiBLE Ad &amp; Tracker Blocker</title>
+<link rel="stylesheet" href="welcome.css">
+</head>
+<body>
+<main>
+  <img src="/img/icon_128.png" alt="" width="72" height="72">
+  <h1>CRUCiBLE <span>Ad &amp; Tracker Blocker</span></h1>
+  <p class="lead">Free with a free CRUCiBLE SECURiTY account — no card, no trial. Create your account (or sign in)
+    and blocking starts right away.</p>
+  <div id="signed-in" hidden>
+    <p class="ok">✓ Signed in as <b id="who"></b>. Ads, trackers and scam sites are now blocked.</p>
+    <p>You can close this tab. Your session stays signed in on this browser.</p>
+  </div>
+  <form id="form">
+    <div class="tabs" role="tablist">
+      <button type="button" id="t-up" class="on" role="tab">Create free account</button>
+      <button type="button" id="t-in" role="tab">Sign in</button>
+    </div>
+    <label>Email<input id="email" type="email" autocomplete="email" required></label>
+    <label>Password<input id="pw" type="password" autocomplete="new-password" minlength="6" required></label>
+    <button type="submit" id="go">Create free account</button>
+    <p id="msg" role="status"></p>
+    <p class="fine" id="terms">By signing up you agree to our
+      <a href="https://www.gocruciblesecurity.com/terms-of-service" target="_blank" rel="noopener">Terms</a> and
+      <a href="https://www.gocruciblesecurity.com/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+  </form>
+  <p class="fine">Your browsing never leaves this device. Only your email and password go to CRUCiBLE SECURiTY, to create or open your account.</p>
+</main>
+<script src="welcome.js" type="module"></script>
+</body>
+</html>

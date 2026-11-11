@@ -5,8 +5,9 @@
 -->
 # CRUCiBLE Ad & Tracker Blocker
 
-Free ad, tracker, malware and scam blocker from **CRUCiBLE SECURiTY**. Free for everyone: no account,
-no tier, no trial. Your browsing never leaves your device.
+Free ad, tracker, malware and scam blocker from **CRUCiBLE SECURiTY**. Free with a free account (no card,
+no paywall): first run shows a create-account / sign-in screen and blocking starts once signed in; the session
+persists. Your browsing never leaves your device.
 
 ## What it adds on top of the engine
 - A one-screen CRUCiBLE panel: requests blocked on this page and since install, a per-site on/off switch,
