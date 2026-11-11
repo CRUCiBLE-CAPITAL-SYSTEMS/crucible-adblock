@@ -140,7 +140,8 @@ const walk = d => {
         const p = path.join(d, e.name);
         if ( e.isDirectory() ) { walk(p); continue; }
         const rel = '/' + path.relative(out, p);
-        if ( skip.test(rel) || !/\.(html|json)$/.test(e.name) ) { continue; }
+        // Displayed text lives only in pages, the manifest and translations (other JSON is rule data).
+        if ( skip.test(rel) || !(/\.html$/.test(e.name) || rel === '/manifest.json' || rel.startsWith('/_locales/')) ) { continue; }
         let t = fs.readFileSync(p, 'utf8');
         if ( rel.startsWith('/_locales/') ) {          // only what is displayed, not translator notes
             t = Object.values(JSON.parse(t)).map(v => v.message || '').join('\n');
