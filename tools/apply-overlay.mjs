@@ -1,5 +1,5 @@
 /*******************************************************************************
- * tools/apply-overlay.mjs v1.1.0 (v1.1.0: manifest key + nativeMessaging for the desktop-app link) — turn a stock MV3 build into the CRUCiBLE Ad & Tracker Blocker.
+ * tools/apply-overlay.mjs v1.2.0 (v1.2.0: CRUCiBLE build number in the version; v1.1.0: manifest key + nativeMessaging) — turn a stock MV3 build into the CRUCiBLE Ad & Tracker Blocker.
  * Steps (upstream code is copied, never edited in place):
  *   1. copy the stock build to the output dir
  *   2. add crucible/ (popup panel, counter worker, About page) + CRUCiBLE icons
@@ -74,6 +74,9 @@ delete m.update_url;
 //     ~/.crucible-keys, needed for the store upload) + permission to talk to the app's local connector.
 m.key = fs.readFileSync(path.join(root, 'overlay/manifest-key.txt'), 'utf8').trim();
 m.permissions = Array.from(new Set([ ...(m.permissions || []), 'nativeMessaging' ]));
+// 4c (2026-11-12) — CRUCiBLE build number as the 4th version part, so every CRUCiBLE release is a NEW version
+//     (the app re-stages the extension only when the version changes). overlay/build-number.txt: bump per release.
+m.version = `${m.version.split('.').slice(0, 3).join('.')}.${fs.readFileSync(path.join(root, 'overlay/build-number.txt'), 'utf8').trim()}`;
 wr('manifest.json', m);
 
 // 5
