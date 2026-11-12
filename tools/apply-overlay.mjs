@@ -1,5 +1,5 @@
 /*******************************************************************************
- * tools/apply-overlay.mjs v1.0.0 — turn a stock MV3 build into the CRUCiBLE Ad & Tracker Blocker.
+ * tools/apply-overlay.mjs v1.1.0 (v1.1.0: manifest key + nativeMessaging for the desktop-app link) — turn a stock MV3 build into the CRUCiBLE Ad & Tracker Blocker.
  * Steps (upstream code is copied, never edited in place):
  *   1. copy the stock build to the output dir
  *   2. add crucible/ (popup panel, counter worker, About page) + CRUCiBLE icons
@@ -70,6 +70,10 @@ for ( const r of res ) { if ( EXTRA_ON.includes(r.id) ) { r.enabled = true; } }
 res.unshift({ id: 'crucible-scam', enabled: true, path: '/rulesets/main/crucible-scam.json' });
 m.declarative_net_request.rule_resources = res;
 delete m.update_url;
+// 4b (2026-11-11, desktop-app link) — fixed extension ID (public key; the private key is kept off-repo in
+//     ~/.crucible-keys, needed for the store upload) + permission to talk to the app's local connector.
+m.key = fs.readFileSync(path.join(root, 'overlay/manifest-key.txt'), 'utf8').trim();
+m.permissions = Array.from(new Set([ ...(m.permissions || []), 'nativeMessaging' ]));
 wr('manifest.json', m);
 
 // 5

@@ -1,5 +1,5 @@
 /*******************************************************************************
- * crucible/popup-addon.js v1.2.0 — CRUCiBLE Ad & Tracker Blocker popup panel
+ * crucible/popup-addon.js v1.3.0 — CRUCiBLE Ad & Tracker Blocker popup panel
  * Purpose:   One-screen CRUCiBLE panel on top of the stock popup: blocked on this page + all-time,
  *            big on/off for this site, "Report a broken site" (to CRUCiBLE, hostname only, user-initiated),
  *            a one-time Chrome-only limits notice, and the free-bonus link to the paid security tiers.
@@ -8,6 +8,8 @@
  * Author:    CRUCiBLE CAPiTAL SYSTEMS LLC (Claude Opus 5.5 for Wyatt Shaw), 2026-11-11
  * License:   GPLv3
  * Replaces:  the stock popup's "Report" button (which filed a public issue with the upstream project)
+ * v1.3.0:    desktop-app link: with the app present, the app is the sign-in (no extension login, no sign-out
+ *            here) and its Blocker switch can pause this browser.
  * v1.2.0:    account card + signed-in footer (free account required).
  * v1.1.0:    counts come from crucible/tally.js directly (message reply was swallowed by the stock background)
  * Deactivate-safe: yes — remove the two crucible/popup-addon.* tags from popup.html
@@ -15,6 +17,7 @@
 
 import { countBlocks, tally } from '/crucible/tally.js';
 import { getSession, signOut, SITE } from '/crucible/account.js';
+import { askApp } from '/crucible/bridge.js';
 const CHROME_NOTE = 'Chrome limits ad blockers. Blocking is weaker, especially on YouTube. For full protection use Firefox, Edge or Brave.';
 const NOTE_KEY = 'crucibleChromeNoteSeen';
 
@@ -79,8 +82,27 @@ async function pageCount(tabId) {
     }
 }
 
+function appCard(app) {
+    const el = document.createElement('section');
+    el.id = 'crucible-panel';
+    const why = !app.signed_in
+        ? 'Open the <b>CRUCiBLE SECURiTY</b> app on this computer and sign in to your free account (Protection tab). Blocking turns on here automatically.'
+        : 'Blocking is switched off in the <b>CRUCiBLE SECURiTY</b> app. Turn on <b>Ad &amp; Tracker Blocker</b> in the app\'s Protection tab.';
+    el.innerHTML = `
+      <div class="cr-head"><img src="/img/icon_32.png" alt=""><span>CRUCiBLE <b>Ad &amp; Tracker Blocker</b></span>
+        <span class="cr-free">FREE</span></div>
+      <p class="cr-gate">Blocking is <b>off</b>. ${why}</p>`;
+    return el;
+}
+
 async function main() {
-    const session = await getSession();
+    const tl = await chrome.storage.local.get('crucibleTally');
+    const app = await askApp((tl.crucibleTally || {}).total);
+    if ( app.present && !(app.signed_in && app.enabled) ) {
+        document.body.prepend(appCard(app));
+        return;
+    }
+    const session = app.present ? { user: { email: app.email }, viaApp: true } : await getSession();
     if ( !session ) {
         document.body.prepend(signedOutCard());   // (#uBO-popup-panel is the <html> element, not a container)
         $('#cr-signin').addEventListener('click', ( ) => {
@@ -91,11 +113,15 @@ async function main() {
     }
     document.body.prepend(panel());   // (#uBO-popup-panel is the <html> element, not a container)
     $('#cr-email').textContent = session.user.email || '';
-    $('#cr-signout').addEventListener('click', async ev => {
-        ev.preventDefault();
-        await signOut();
-        window.close();
-    });
+    if ( session.viaApp ) {        // one sign-in: it lives in the app, so sign out there
+        $('#cr-signout').replaceWith(Object.assign(document.createElement('span'), { textContent: 'via the CRUCiBLE SECURiTY app' }));
+    } else {
+        $('#cr-signout').addEventListener('click', async ev => {
+            ev.preventDefault();
+            await signOut();
+            window.close();
+        });
+    }
     const tab = await currentTab();
     let url = null;
     try { url = new URL(tab.url); } catch {}
