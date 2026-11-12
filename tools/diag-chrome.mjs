@@ -12,7 +12,7 @@ import path from 'node:path';
 
 const [ extDir, waitArg, visit ] = process.argv.slice(2);
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'crucible-diag-'));
-const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [ '--headless=new', '--disable-gpu',
+const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [ '--use-mock-keychain', '--password-store=basic', '--headless=new', '--disable-gpu',
     '--remote-debugging-port=0', `--user-data-dir=${prof}`, '--no-first-run', '--enable-unsafe-extension-debugging', 'about:blank' ],
     { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));

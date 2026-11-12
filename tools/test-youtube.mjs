@@ -20,7 +20,7 @@ const VIDEOS = (process.env.YT_VIDEOS || 'dQw4w9WgXcQ,kJQP7kiw5Fk,9bZkp7q19f0,JG
 fs.mkdirSync(outDir, { recursive: true });
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'crucible-yt-'));
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36';
-const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [ '--headless=new', '--disable-gpu',
+const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [ '--use-mock-keychain', '--password-store=basic', '--headless=new', '--disable-gpu',
     '--remote-debugging-port=0', `--user-data-dir=${prof}`, '--no-first-run', '--window-size=1280,900', `--user-agent=${UA}`,
     '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--enable-unsafe-extension-debugging', 'about:blank' ], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));

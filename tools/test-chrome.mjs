@@ -26,7 +26,7 @@ const AD_HOST = /doubleclick|googlesyndication|googleadservices|adservice|adnxs|
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'crucible-ext-'));
 const args = [ '--headless=new', '--disable-gpu', '--remote-debugging-port=0', `--user-data-dir=${prof}`,
     '--no-first-run', '--no-default-browser-check', '--window-size=1280,1000', '--enable-unsafe-extension-debugging' ];
-const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [ ...args, 'about:blank' ], { stdio: 'ignore' });
+const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [ '--use-mock-keychain', '--password-store=basic', ...args, 'about:blank' ], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let port;
 for ( let i = 0; i < 120 && !port; i++ ) {
