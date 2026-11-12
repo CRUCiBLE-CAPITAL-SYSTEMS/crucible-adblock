@@ -1,5 +1,5 @@
 /*******************************************************************************
- * crucible/bridge.js v1.0.1 — link to the CRUCiBLE SECURiTY desktop app (one install, one sign-in)
+ * crucible/bridge.js v1.0.2 — link to the CRUCiBLE SECURiTY desktop app (one install, one sign-in)
  * Purpose:   Wyatt 2026-11-11: the blocker is BUILT INTO the desktop app. When the app is on this computer it
  *            installs a small local connector (browser "native messaging" host com.cruciblesecurity.bridge).
  *            The extension asks it, every ~30 s and on start:
@@ -14,6 +14,8 @@
  * Replaces:  nothing (new)
  * v1.0.1:    a failed call is retried twice (1.5 s apart) before "no app"; the browser's error text is kept
  *            (crucibleApp.err) for diagnosis. Fresh installs sometimes fail the very first call.
+ * v1.0.2:    10 s per attempt (was 4 s): the app's runtime can take several seconds on its very first start after
+ *            install (macOS checks a new app once), which paused blocking ~20 s right after install.
  * Deactivate-safe: yes — no connector => askApp() returns null and the extension behaves exactly as v1.2.0
  ******************************************************************************/
 
@@ -30,7 +32,7 @@ export function browserName() {
 }
 
 let lastErr = '';
-function nativeCallOnce(msg, ms = 4000) {
+function nativeCallOnce(msg, ms = 10000) {
     return new Promise(resolve => {
         let done = false;
         const t = setTimeout(( ) => { if ( !done ) { done = true; lastErr = 'timeout'; resolve(null); } }, ms);
