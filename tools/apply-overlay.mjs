@@ -61,10 +61,25 @@ wr('rulesets/ruleset-details.json', details);
 
 // 4
 const m = rd('manifest.json');
-m.background = { service_worker: '/crucible/sw.js', type: 'module' };
+// v1.3.0 (2026-11-13): Safari (and Firefox) use background.scripts; Chromium uses a service worker — keep each shape.
+const isSafari = !!(m.browser_specific_settings && m.browser_specific_settings.safari);
+m.background = m.background && Array.isArray(m.background.scripts)
+    ? Object.assign({}, m.background, { scripts: [ '/crucible/sw.js' ] })
+    : { service_worker: '/crucible/sw.js', type: 'module' };
 m.homepage_url = HOME;
 m.short_name = SHORT;
 m.author = 'CRUCiBLE CAPiTAL SYSTEMS LLC';
+// 4d (2026-11-15) — YouTube audio guard: mutes the <video> just before a blocked ad slot cuts playback, restores the
+//     user's exact mute state after it plays again (no crackle). MAIN world so it sees the player's media calls.
+//     No new permission: host_permissions is already <all_urls>.
+m.content_scripts = (m.content_scripts || []).filter(c => !(c.js || []).includes('/crucible/yt-audio-guard.js'));
+m.content_scripts.push({
+    matches: [ '*://*.youtube.com/*', '*://*.youtube-nocookie.com/*' ],
+    js: [ '/crucible/yt-audio-guard.js' ],
+    run_at: 'document_start',
+    all_frames: true,
+    world: 'MAIN',
+});
 const res = m.declarative_net_request.rule_resources.filter(r => r.id !== 'crucible-scam');
 for ( const r of res ) { if ( EXTRA_ON.includes(r.id) ) { r.enabled = true; } }
 res.unshift({ id: 'crucible-scam', enabled: true, path: '/rulesets/main/crucible-scam.json' });
@@ -72,7 +87,7 @@ m.declarative_net_request.rule_resources = res;
 delete m.update_url;
 // 4b (2026-11-11, desktop-app link) — fixed extension ID (public key; the private key is kept off-repo in
 //     ~/.crucible-keys, needed for the store upload) + permission to talk to the app's local connector.
-m.key = fs.readFileSync(path.join(root, 'overlay/manifest-key.txt'), 'utf8').trim();
+if ( !isSafari ) { m.key = fs.readFileSync(path.join(root, 'overlay/manifest-key.txt'), 'utf8').trim(); }   // Chromium fixed ID only
 m.permissions = Array.from(new Set([ ...(m.permissions || []), 'nativeMessaging' ]));
 // 4c (2026-11-12) — CRUCiBLE build number as the 4th version part, so every CRUCiBLE release is a NEW version
 //     (the app re-stages the extension only when the version changes). overlay/build-number.txt: bump per release.
