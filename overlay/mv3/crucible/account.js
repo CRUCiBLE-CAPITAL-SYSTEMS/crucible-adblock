@@ -1,5 +1,7 @@
 /*******************************************************************************
- * crucible/account.js v1.0.0 — free CRUCiBLE SECURiTY account for the Ad & Tracker Blocker
+ * crucible/account.js v2.0.0 — free CRUCiBLE SECURiTY account for the Ad & Tracker Blocker
+ * v2.0.0 (2026-11-20, Wyatt: separate account per app): sign-in resolves the Crucible Security login through the
+ *            app-auth function; sign-up happens on the website (email -> code -> password), never on the shared login.
  * Purpose:   Wyatt 2026-11-11: blocking needs a FREE account (no card, no paywall). Same signup as the website
  *            (same auth project, same metadata: platform 'crucible-security', selected_tier 'free') so the
  *            welcome email and the signup alert fire exactly as for a website signup. The session is kept on
@@ -14,6 +16,7 @@
 export const AUTH_URL = 'https://zpsdffdluphqnwnmoshn.supabase.co/auth/v1';
 const PUBLIC_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpwc2RmZmRsdXBocW53bm1vc2huIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ1NDU5NTIsImV4cCI6MjA5MDEyMTk1Mn0.PurPTTCNB7of35EUu4ZtozKTK3NFAAyQV45Hec7TewU';
 export const SITE = 'https://www.gocruciblesecurity.com';
+const APP_AUTH_URL = 'https://zpsdffdluphqnwnmoshn.supabase.co/functions/v1/app-auth';
 export const SESSION_KEY = 'crucibleSession';   // { access_token, refresh_token, expires_at (ms), user: {id, email} }
 
 const headers = extra => Object.assign({ 'Content-Type': 'application/json', apikey: PUBLIC_KEY }, extra || {});
@@ -44,35 +47,30 @@ async function saveSession(d) {
         access_token: d.access_token,
         refresh_token: d.refresh_token,
         expires_at: Date.now() + (Number(d.expires_in) || 3600) * 1000,
-        user: { id: d.user && d.user.id, email: d.user && d.user.email },
+        // the person's real email (new per-app accounts sign in with an internal address)
+        user: { id: d.user && d.user.id, email: d.user && ((d.user.user_metadata && d.user.user_metadata.contact_email) || d.user.email) },
     };
     await chrome.storage.local.set({ [SESSION_KEY]: s });
     return s;
 }
 
-/** Same call + metadata as the website's signUp (js/auth.js). Returns {session} or {confirm: true}. */
-export async function signUp(email, password) {
-    const now = Math.floor(Date.now() / 1000);
-    const id = (crypto.randomUUID ? crypto.randomUUID() : `ext-${Date.now()}`) + `:crucible-security:${now}`;
-    const d = await call(`/signup?redirect_to=${encodeURIComponent(SITE + '/dashboard')}`, {
-        email, password,
-        data: {
-            platform: 'crucible-security',
-            selected_tier: 'free',
-            tier_monthly_usd: null,
-            signup_source_url: `${SITE}/blocker?src=extension`,
-            signup_origin: `extension:${browserName()}`,
-            signup_ts: new Date().toISOString(),
-            utm: { source: 'extension', medium: browserName(), campaign: 'ad-blocker', term: null, content: null },
-            correlation_id: id,
-        },
-    });
-    if ( d.access_token ) { return { session: await saveSession(d) }; }
-    return { confirm: true };          // email confirmation required: user confirms, then signs in
+/** Sign-up is on the website (email -> code -> create password): a Crucible Security account of its own. */
+export async function signUp() {
+    throw new Error('use_website');
+}
+
+/** The Crucible Security login for this email (same answer shape for every email — reveals nothing). */
+async function resolveLogin(email) {
+    try {
+        const r = await fetch(APP_AUTH_URL, { method: 'POST', headers: headers(),
+            body: JSON.stringify({ action: 'resolve', platform: 'crucible-security', email: String(email).trim().toLowerCase() }) });
+        const j = await r.json();
+        return (r.ok && j.login) || email;
+    } catch { return email; }
 }
 
 export async function signIn(email, password) {
-    return saveSession(await call('/token?grant_type=password', { email, password }));
+    return saveSession(await call('/token?grant_type=password', { email: await resolveLogin(email), password }));
 }
 
 export async function signOut() {
