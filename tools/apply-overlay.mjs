@@ -1,5 +1,5 @@
 /*******************************************************************************
- * tools/apply-overlay.mjs v1.2.0 (v1.2.0: CRUCiBLE build number in the version; v1.1.0: manifest key + nativeMessaging) — turn a stock MV3 build into the CRUCiBLE Ad & Tracker Blocker.
+ * tools/apply-overlay.mjs v1.3.0 (v1.3.0: sign-in & security allow-list; v1.2.0: CRUCiBLE build number in the version; v1.1.0: manifest key + nativeMessaging) — turn a stock MV3 build into the CRUCiBLE Ad & Tracker Blocker.
  * Steps (upstream code is copied, never edited in place):
  *   1. copy the stock build to the output dir
  *   2. add crucible/ (popup panel, counter worker, About page) + CRUCiBLE icons
@@ -148,6 +148,8 @@ for ( const r of m.declarative_net_request.rule_resources ) {
     if ( ids.length ) { nonBlock[r.id] = ids; }
 }
 wr('crucible/non-block-ids.json', JSON.stringify(nonBlock));
+// 7b (2026-11-22) — built-in sign-in & security allow-list (Instagram login incident): always on, top priority.
+execFileSync('node', [ path.join(root, 'tools/add-allow-auth.mjs'), out ], { stdio: 'inherit' });
 
 // 8
 fs.mkdirSync(path.join(out, 'crucible/licenses'), { recursive: true });

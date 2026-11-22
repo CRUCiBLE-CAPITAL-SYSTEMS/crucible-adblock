@@ -22,3 +22,5 @@ fi
 git -C "$UP" submodule update -q --init --depth 1
 make -C "$UP" "mv3-$TARGET" >/dev/null
 node tools/apply-overlay.mjs "$UP/dist/build/uBOLite.$TARGET" "dist/$TARGET" "$UP"
+# 2026-11-22: sign-in must never be blocked (Instagram login incident) — the build fails if it is.
+node tools/test-allow-auth.mjs "dist/$TARGET"
