@@ -16,6 +16,7 @@
  *            (crucibleApp.err) for diagnosis. Fresh installs sometimes fail the very first call.
  * v1.0.2:    10 s per attempt (was 4 s): the app's runtime can take several seconds on its very first start after
  *            install (macOS checks a new app once), which paused blocking ~20 s right after install.
+ * v1.1.0:    the app's allowed sites -> per-site allow rules (own domain only; ad-serving sites excluded).
  * Deactivate-safe: yes — no connector => askApp() returns null and the extension behaves exactly as v1.2.0
  ******************************************************************************/
 
@@ -71,11 +72,37 @@ export async function askApp(blocked) {
         ? { present: true, signed_in: reply.signed_in === true, email: String(reply.email || ''),
             enabled: reply.enabled !== false, ts: Date.now() }
         : { present: false, err: lastErr, ts: Date.now() };
+    if ( reply && Array.isArray(reply.allow) ) { try { await applyAllow(reply.allow); } catch { /* keep blocking as is */ } }
     const prev = (await chrome.storage.local.get(APP_KEY))[APP_KEY];
     if ( !prev || JSON.stringify({ ...prev, ts: 0 }) !== JSON.stringify({ ...st, ts: 0 }) ) {
         await chrome.storage.local.set({ [APP_KEY]: st });
     }
     return st;
+}
+
+// v1.1.0 (2026-12-04, Wyatt: suggested allowed sites): the app's allowed sites, passed by the connector.
+// Each site becomes ONE high-priority "allow" rule for requests TO that site's own domain. Ads and trackers that a
+// page loads from OTHER domains are still blocked, and blocking is never switched off anywhere else.
+// Sites whose own domain also serves the ads (YouTube, Google, Facebook…) are never allowed here — their pages keep
+// full ad blocking (the Shield still lets the site itself through).
+export const ALLOW_BASE = 4000000;          // dynamic rule ids 4000000..4000499 belong to this list only
+const KEEP_BLOCKING = /(^|\.)(youtube\.com|youtube-nocookie\.com|google\.com|googlesyndication\.com|doubleclick\.net|facebook\.com|instagram\.com|tiktok\.com|twitch\.tv|x\.com|twitter\.com|reddit\.com|amazon\.com)$/;
+export function allowSites(list) {
+    return [ ...new Set((Array.isArray(list) ? list : []).map(s => String(s).toLowerCase().trim())
+        .filter(s => /^[a-z0-9.-]{1,253}$/.test(s) && s.includes('.') && !KEEP_BLOCKING.test(s))) ].sort().slice(0, 500);
+}
+export async function applyAllow(list) {
+    const sites = allowSites(list);
+    const prev = (await chrome.storage.local.get('crucibleAllow')).crucibleAllow || [];
+    if ( JSON.stringify(prev) === JSON.stringify(sites) ) { return sites; }
+    const old = (await chrome.declarativeNetRequest.getDynamicRules()).filter(r => r.id >= ALLOW_BASE && r.id < ALLOW_BASE + 500);
+    await chrome.declarativeNetRequest.updateDynamicRules({
+        removeRuleIds: old.map(r => r.id),
+        addRules: sites.map((d, i) => ({ id: ALLOW_BASE + i, priority: 1000000, action: { type: 'allow' },
+                                         condition: { requestDomains: [ d ] } })),
+    });
+    await chrome.storage.local.set({ crucibleAllow: sites });
+    return sites;
 }
 
 export async function lastApp() {
