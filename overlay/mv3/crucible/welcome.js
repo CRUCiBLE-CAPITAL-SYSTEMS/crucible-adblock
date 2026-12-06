@@ -12,7 +12,7 @@ function setMode(m) {
     mode = m;
     $('#t-up').classList.toggle('on', m === 'up');
     $('#t-in').classList.toggle('on', m === 'in');
-    $('#go').textContent = m === 'up' ? 'Create free account on our website' : 'Sign in';
+    $('#go').textContent = m === 'up' ? 'Create account on our website' : 'Sign in';
     // v2.0.0: the password is only asked for when signing in (sign-up sets it on the website).
     $('#pw-row').hidden = m === 'up';
     $('#pw').required = m === 'in';
@@ -44,7 +44,7 @@ $('#form').addEventListener('submit', async ev => {
     const msg = $('#msg');
     $('#go').disabled = true;
     msg.className = '';
-    msg.textContent = mode === 'up' ? 'Creating your free account…' : 'Signing in…';
+    msg.textContent = mode === 'up' ? 'Creating your account…' : 'Signing in…';
     try {
         if ( mode === 'up' ) {
             msg.className = 'ok';

@@ -70,7 +70,7 @@ export async function askApp(blocked) {
     });
     const st = reply
         ? { present: true, signed_in: reply.signed_in === true, email: String(reply.email || ''),
-            enabled: reply.enabled !== false, ts: Date.now() }
+            enabled: reply.enabled !== false, paid: typeof reply.paid === 'boolean' ? reply.paid : null, ts: Date.now() }
         : { present: false, err: lastErr, ts: Date.now() };
     if ( reply && Array.isArray(reply.allow) ) { try { await applyAllow(reply.allow); } catch { /* keep blocking as is */ } }
     const prev = (await chrome.storage.local.get(APP_KEY))[APP_KEY];

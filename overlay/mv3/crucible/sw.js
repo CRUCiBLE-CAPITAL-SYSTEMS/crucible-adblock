@@ -18,7 +18,7 @@ import { getDefaultFilteringMode, setDefaultFilteringMode } from '/js/mode-manag
 import { registerContentScripts } from '/js/scripting-manager.js';
 import { registerUserScripts } from '/js/compiled-filters.js';
 import { tally } from '/crucible/tally.js';
-import { getSession, SESSION_KEY } from '/crucible/account.js';
+import { getSession, isPaid, SESSION_KEY } from '/crucible/account.js';
 import { askApp, APP_KEY } from '/crucible/bridge.js';
 
 const ALARM = 'crucible-tally';
@@ -37,7 +37,9 @@ let gating = Promise.resolve();
 export function applyGate() {
     gating = gating.then(async ( ) => {
         const app = await askApp(((await chrome.storage.local.get('crucibleTally')).crucibleTally || {}).total);
-        const session = app.present ? (app.signed_in && app.enabled) : await getSession();
+        // 2026-12-06: paid plans only — the app's answer already includes the paid check; alone, ask the database.
+        const own = app.present ? null : await getSession();
+        const session = app.present ? (app.signed_in && app.enabled) : (own && await isPaid(own));
         const g = (await chrome.storage.local.get(GATE))[GATE] || { gated: false, savedLevel: OPTIMAL };
         if ( !session && !g.gated ) {
             const cur = await getDefaultFilteringMode();
