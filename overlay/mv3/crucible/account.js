@@ -98,7 +98,7 @@ export async function getSession() {
 }
 
 // 2026-12-06 (Wyatt: the blocker is for paid subscribers). Without the desktop app, the extension asks the database
-// itself: the signed-in user's own crucible_subscriptions row (readable, not writable, by that user). Paid = Watch,
+// itself: the signed-in user's own crucible_subscriptions row (readable, not writable, by that user). Paid = any paid tier ("Pro" $20/mo is stored as watch),
 // Pro or Enterprise, active or trialing (comp grants included). The last answer is kept 10 minutes; offline, a
 // previous "paid" for the same user is kept up to 7 days so a paying user is not locked out by a bad connection.
 const REST_URL = AUTH_URL.replace('/auth/v1', '/rest/v1');
@@ -113,7 +113,7 @@ export async function isPaid(session) {
             { headers: { apikey: PUBLIC_KEY, Authorization: `Bearer ${session.access_token}` } });
         if ( !r.ok ) { throw new Error(`HTTP ${r.status}`); }
         const row = (await r.json())[0] || {};
-        const paid = ['watch', 'pro', 'enterprise'].includes(String(row.tier || '').toLowerCase())
+        const paid = ['watch', 'pro', 'enterprise', 'guard', 'high_seat'].includes(String(row.tier || '').toLowerCase())   // "Pro" $20/mo = tier watch
             && ['active', 'trialing'].includes(String(row.status || '').toLowerCase());
         await chrome.storage.local.set({ [PAID_KEY]: { uid, paid, tier: row.tier || 'free', at: Date.now() } });
         return paid;

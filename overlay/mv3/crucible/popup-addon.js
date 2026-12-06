@@ -11,7 +11,7 @@
  * v1.3.0:    desktop-app link: with the app present, the app is the sign-in (no extension login, no sign-out
  *            here) and its Blocker switch can pause this browser.
  * v1.2.0:    account card + signed-in footer (free account required).
- * v1.3.0:    2026-12-06 paid plans only (Watch and up): locked cards say so, with an Upgrade link.
+ * v1.3.0:    2026-12-06 paid plans only (Pro): locked cards say so, with an Upgrade link.
  * v1.1.0:    counts come from crucible/tally.js directly (message reply was swallowed by the stock background)
  * Deactivate-safe: yes — remove the two crucible/popup-addon.* tags from popup.html
  ******************************************************************************/
@@ -40,7 +40,7 @@ function panel() {
     el.id = 'crucible-panel';
     el.innerHTML = `
       <div class="cr-head"><img src="/img/icon_32.png" alt=""><span>CRUCiBLE <b>Ad &amp; Tracker Blocker</b></span>
-        <span class="cr-free">WATCH</span></div>
+        <span class="cr-free">PRO</span></div>
       <div id="cr-chrome-note" class="cr-note" hidden><span></span><button type="button" id="cr-note-ok">Got it</button></div>
       <div class="cr-counts">
         <div><b id="cr-page">—</b><span>blocked on this page</span></div>
@@ -63,9 +63,9 @@ function signedOutCard() {
     el.id = 'crucible-panel';
     el.innerHTML = `
       <div class="cr-head"><img src="/img/icon_32.png" alt=""><span>CRUCiBLE <b>Ad &amp; Tracker Blocker</b></span>
-        <span class="cr-free">WATCH</span></div>
-      <p class="cr-gate">Blocking is <b>off</b>. The Ad &amp; Tracker Blocker is part of CRUCiBLE SECURiTY <b>Watch</b>
-        ($15/mo) and up. Sign in with your plan's account and ads, trackers and scam sites are blocked right away.</p>
+        <span class="cr-free">PRO</span></div>
+      <p class="cr-gate">Blocking is <b>off</b>. The Ad &amp; Tracker Blocker is part of CRUCiBLE SECURiTY <b>Pro</b>
+        ($20/mo). Sign in with your plan's account and ads, trackers and scam sites are blocked right away.</p>
       <button type="button" id="cr-signin" class="cr-cta">Sign in</button>
       <a class="cr-upsell" href="${SITE}/pricing?utm_source=blocker&utm_campaign=locked" target="_blank" rel="noopener">See plans and upgrade →</a>`;
     return el;
@@ -89,9 +89,8 @@ function notPaidCard() {
     el.id = 'crucible-panel';
     el.innerHTML = `
       <div class="cr-head"><img src="/img/icon_32.png" alt=""><span>CRUCiBLE <b>Ad &amp; Tracker Blocker</b></span>
-        <span class="cr-free">WATCH</span></div>
-      <p class="cr-gate">Blocking is <b>off</b>. The Ad &amp; Tracker Blocker is part of CRUCiBLE SECURiTY <b>Watch</b> ($15/mo)
-        and up. Your account is on the free plan.</p>
+        <span class="cr-free">PRO</span></div>
+      <p class="cr-gate">Blocking is <b>off</b>. The Ad &amp; Tracker Blocker is part of CRUCiBLE SECURiTY <b>Pro</b> ($20/mo). Your account is on the free plan.</p>
       <a class="cr-cta" href="${SITE}/pricing?utm_source=blocker&utm_campaign=upgrade" target="_blank" rel="noopener">Upgrade</a>`;
     return el;
 }
@@ -102,11 +101,11 @@ function appCard(app) {
     const why = !app.signed_in
         ? 'Open the <b>CRUCiBLE SECURiTY</b> app on this computer and sign in (Protection tab). Blocking turns on here automatically.'
         : app.paid === false
-            ? `The Ad &amp; Tracker Blocker is part of CRUCiBLE SECURiTY <b>Watch</b> ($15/mo) and up, and your account is on the free plan. <a href="${SITE}/pricing?utm_source=blocker&utm_campaign=upgrade" target="_blank" rel="noopener">Upgrade</a>`
+            ? `The Ad &amp; Tracker Blocker is part of CRUCiBLE SECURiTY <b>Pro</b> ($20/mo), and your account is on the free plan. <a href="${SITE}/pricing?utm_source=blocker&utm_campaign=upgrade" target="_blank" rel="noopener">Upgrade</a>`
             : 'Blocking is switched off in the <b>CRUCiBLE SECURiTY</b> app. Turn on <b>Ad &amp; Tracker Blocker</b> in the app\'s Protection tab.';
     el.innerHTML = `
       <div class="cr-head"><img src="/img/icon_32.png" alt=""><span>CRUCiBLE <b>Ad &amp; Tracker Blocker</b></span>
-        <span class="cr-free">WATCH</span></div>
+        <span class="cr-free">PRO</span></div>
       <p class="cr-gate">Blocking is <b>off</b>. ${why}</p>`;
     return el;
 }
