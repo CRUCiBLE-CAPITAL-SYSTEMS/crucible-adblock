@@ -12,6 +12,8 @@
  *            here) and its Blocker switch can pause this browser.
  * v1.2.0:    account card + signed-in footer (free account required).
  * v1.3.0:    2026-12-06 paid plans only (Pro): locked cards say so, with an Upgrade link.
+ * v1.4.0:    2026-12-07 "Report a problem" link on every card (opens gocruciblesecurity.com/report-problem with only
+ *            the blocker version and on/off state, which the person sees before sending).
  * v1.1.0:    counts come from crucible/tally.js directly (message reply was swallowed by the stock background)
  * Deactivate-safe: yes — remove the two crucible/popup-addon.* tags from popup.html
  ******************************************************************************/
@@ -35,6 +37,13 @@ async function isGoogleChrome() {
     return brands.some(b => b === 'Google Chrome');
 }
 
+// "Report a problem" (2026-12-07): opens the website form; only the blocker version + on/off ride along, shown before sending.
+function problemLink(on) {
+    const v = encodeURIComponent(chrome.runtime.getManifest().version || '');
+    return `<a class="cr-problem" href="${SITE}/report-problem?src=blocker&v=${v}&on=${on ? 1 : 0}" target="_blank" rel="noopener"
+      style="display:block;margin-top:8px;font-size:12px">🐞 Report a problem</a>`;
+}
+
 function panel() {
     const el = document.createElement('section');
     el.id = 'crucible-panel';
@@ -54,7 +63,8 @@ function panel() {
       </div>
       <a class="cr-upsell" href="${SITE}/pricing?utm_source=blocker" target="_blank" rel="noopener">
         Part of your CRUCiBLE SECURiTY plan — see everything it protects →</a>
-      <div class="cr-acct">Signed in as <b id="cr-email"></b> · <a href="#" id="cr-signout">Sign out</a></div>`;
+      <div class="cr-acct">Signed in as <b id="cr-email"></b> · <a href="#" id="cr-signout">Sign out</a></div>
+      ${problemLink(true)}`;
     return el;
 }
 
@@ -67,7 +77,8 @@ function signedOutCard() {
       <p class="cr-gate">Blocking is <b>off</b>. The Ad &amp; Tracker Blocker is part of CRUCiBLE SECURiTY <b>Pro</b>
         ($20/mo). Sign in with your plan's account and ads, trackers and scam sites are blocked right away.</p>
       <button type="button" id="cr-signin" class="cr-cta">Sign in</button>
-      <a class="cr-upsell" href="${SITE}/pricing?utm_source=blocker&utm_campaign=locked" target="_blank" rel="noopener">See plans and upgrade →</a>`;
+      <a class="cr-upsell" href="${SITE}/pricing?utm_source=blocker&utm_campaign=locked" target="_blank" rel="noopener">See plans and upgrade →</a>
+      ${problemLink(false)}`;
     return el;
 }
 
@@ -91,7 +102,8 @@ function notPaidCard() {
       <div class="cr-head"><img src="/img/icon_32.png" alt=""><span>CRUCiBLE <b>Ad &amp; Tracker Blocker</b></span>
         <span class="cr-free">PRO</span></div>
       <p class="cr-gate">Blocking is <b>off</b>. The Ad &amp; Tracker Blocker is part of CRUCiBLE SECURiTY <b>Pro</b> ($20/mo). Your account is on the free plan.</p>
-      <a class="cr-cta" href="${SITE}/pricing?utm_source=blocker&utm_campaign=upgrade" target="_blank" rel="noopener">Upgrade</a>`;
+      <a class="cr-cta" href="${SITE}/pricing?utm_source=blocker&utm_campaign=upgrade" target="_blank" rel="noopener">Upgrade</a>
+      ${problemLink(false)}`;
     return el;
 }
 
@@ -106,7 +118,8 @@ function appCard(app) {
     el.innerHTML = `
       <div class="cr-head"><img src="/img/icon_32.png" alt=""><span>CRUCiBLE <b>Ad &amp; Tracker Blocker</b></span>
         <span class="cr-free">PRO</span></div>
-      <p class="cr-gate">Blocking is <b>off</b>. ${why}</p>`;
+      <p class="cr-gate">Blocking is <b>off</b>. ${why}</p>
+      ${problemLink(false)}`;
     return el;
 }
 
