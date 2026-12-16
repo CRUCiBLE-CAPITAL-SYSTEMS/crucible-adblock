@@ -1,5 +1,5 @@
 <!--
-  README.md v1.0.0 — CRUCiBLE Ad & Tracker Blocker (open-source browser extension)
+  README.md v1.1.0 — CRUCiBLE Ad & Tracker Blocker (open-source browser extension)
   Author: CRUCiBLE CAPiTAL SYSTEMS LLC (Claude Opus 5.5 for Wyatt Shaw), 2026-11-11 · License: GPLv3
   Replaces: nothing · Deactivate-safe: yes (docs)
 -->
@@ -29,6 +29,14 @@ About page. CRUCiBLE is not affiliated with or endorsed by the uBlock Origin pro
 ./build.sh edge          # -> dist/edge
 ```
 Checks the build runs: a gate fails the build if a vendor name is visible anywhere outside About/licenses.
+
+## Build (Safari on the Mac)
+```
+APPLE_TEAM_ID=<your team> safari-mac/build-mac.sh install   # -> /Applications/CRUCiBLE Blocker.app
+```
+Builds the Safari target, wraps it in a small Mac app (Xcode project in `safari-mac/`), signs it with your Apple
+team and installs it. Then switch it on in Safari > Settings > Extensions. With the CRUCiBLE SECURiTY desktop app on
+the same Mac, the app's sign-in and Blocker switch apply to Safari too.
 
 ## Test
 `node tools/test-chrome.mjs <baseline|ext> dist/chromium <outDir>` runs a throwaway Chrome profile (never your own),

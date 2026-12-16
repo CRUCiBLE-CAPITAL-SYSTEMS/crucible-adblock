@@ -1,3 +1,6 @@
 dist/
 node_modules/
 .DS_Store
+safari-mac/build/
+safari-mac/CRUCiBLE Blocker/CRUCiBLE Blocker Extension/Resources/
+xcuserdata/
