@@ -85,9 +85,20 @@ for ( const r of res ) { if ( EXTRA_ON.includes(r.id) ) { r.enabled = true; } }
 res.unshift({ id: 'crucible-scam', enabled: true, path: '/rulesets/main/crucible-scam.json' });
 m.declarative_net_request.rule_resources = res;
 delete m.update_url;
+// 4e (2026-12-29) — Android app (dist/android): the engine's Firefox build runs inside the app's Safe Browser. Our own
+//     id, the app link (native messaging to the app, same crucible/bridge.js as desktop and iPhone) and android.js
+//     (per-site switch and instant sign-in changes).
+const isAndroid = path.basename(out) === 'android';
+if ( isAndroid ) {
+    m.browser_specific_settings = { gecko: { id: 'blocker@gocruciblesecurity.com', strict_min_version: '128.0' } };
+    m.background = { scripts: [ '/crucible/sw.js', '/crucible/android.js' ], type: 'module' };
+    m.permissions = Array.from(new Set([ ...(m.permissions || []), 'geckoViewAddons' ]));
+    delete m.optional_permissions;
+    delete m.commands;
+}
 // 4b (2026-11-11, desktop-app link) — fixed extension ID (public key; the private key is kept off-repo in
 //     ~/.crucible-keys, needed for the store upload) + permission to talk to the app's local connector.
-if ( !isSafari ) { m.key = fs.readFileSync(path.join(root, 'overlay/manifest-key.txt'), 'utf8').trim(); }   // Chromium fixed ID only
+if ( !isSafari && !isAndroid ) { m.key = fs.readFileSync(path.join(root, 'overlay/manifest-key.txt'), 'utf8').trim(); }   // Chromium fixed ID only
 m.permissions = Array.from(new Set([ ...(m.permissions || []), 'nativeMessaging' ]));
 // 4c (2026-11-12) — CRUCiBLE build number as the 4th version part, so every CRUCiBLE release is a NEW version
 //     (the app re-stages the extension only when the version changes). overlay/build-number.txt: bump per release.
