@@ -15,10 +15,16 @@ import { ALLOW_ID, buildRules } from './build-allow-auth.mjs';
 const dir = process.argv[2];
 if ( !dir ) { console.error('usage: add-allow-auth.mjs <extensionDir>'); process.exit(2); }
 const p = f => path.join(dir, f);
-const rules = buildRules();
-fs.writeFileSync(p(`rulesets/main/${ALLOW_ID}.json`), JSON.stringify(rules));
-
 const m = JSON.parse(fs.readFileSync(p('manifest.json'), 'utf8'));
+const rules = buildRules();
+// The Gecko engine (Android Safe Browser) rejects a WHOLE rule that names a request type it does not know, which
+// silently dropped 13 of the 15 allow rules. Leave those two types out there.
+if ( m.browser_specific_settings?.gecko ) {
+    for ( const r of rules ) {
+        r.condition.resourceTypes = r.condition.resourceTypes.filter(t => t !== 'webtransport' && t !== 'webbundle');
+    }
+}
+fs.writeFileSync(p(`rulesets/main/${ALLOW_ID}.json`), JSON.stringify(rules));
 const res = m.declarative_net_request.rule_resources.filter(r => r.id !== ALLOW_ID);
 res.unshift({ id: ALLOW_ID, enabled: true, path: `/rulesets/main/${ALLOW_ID}.json` });
 m.declarative_net_request.rule_resources = res;
