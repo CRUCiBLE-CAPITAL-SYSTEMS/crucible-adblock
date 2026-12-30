@@ -72,14 +72,9 @@ m.author = 'CRUCiBLE CAPiTAL SYSTEMS LLC';
 // 4d (2026-11-15) — YouTube audio guard: mutes the <video> just before a blocked ad slot cuts playback, restores the
 //     user's exact mute state after it plays again (no crackle). MAIN world so it sees the player's media calls.
 //     No new permission: host_permissions is already <all_urls>.
+// 4d2 (2026-12-30) — the guard is no longer a fixed manifest script: it is registered with the in-page ad scripts in
+//     js/scripting-manager.js (see 4a2), only where YouTube is being filtered, so "blocking off" runs nothing of ours.
 m.content_scripts = (m.content_scripts || []).filter(c => !(c.js || []).includes('/crucible/yt-audio-guard.js'));
-m.content_scripts.push({
-    matches: [ '*://*.youtube.com/*', '*://*.youtube-nocookie.com/*' ],
-    js: [ '/crucible/yt-audio-guard.js' ],
-    run_at: 'document_start',
-    all_frames: true,
-    world: 'MAIN',
-});
 const res = m.declarative_net_request.rule_resources.filter(r => r.id !== 'crucible-scam');
 for ( const r of res ) { if ( EXTRA_ON.includes(r.id) ) { r.enabled = true; } }
 res.unshift({ id: 'crucible-scam', enabled: true, path: '/rulesets/main/crucible-scam.json' });
@@ -96,6 +91,36 @@ delete m.update_url;
         if ( !smSrc.includes(WORLD) ) { console.error('scripting-manager.js: scriptlet anchor not found'); process.exit(1); }
         fs.writeFileSync(sm, smSrc.replace(WORLD,
             "    if ( !hasBroadHostPermission && permissionGrantedHostnames.length === 0 ) { return; } // CRUCiBLE: off means off\n" + WORLD));
+    }
+    // YouTube audio guard: register it only for the YouTube hosts that are being filtered (optimal/complete).
+    const s2 = fs.readFileSync(sm, 'utf8');
+    const TOOLBAR = '        registerToolbarIconToggler(context),\n    ]);';
+    const REG = 'export async function registerContentScripts() {';
+    if ( !s2.includes('CRUCiBLE: yt guard') ) {
+        if ( !s2.includes(TOOLBAR) || !s2.includes(REG) ) { console.error('scripting-manager.js: yt guard anchor not found'); process.exit(1); }
+        const fn = [
+            '// CRUCiBLE: yt guard — run /crucible/yt-audio-guard.js only on YouTube hosts that are filtered (not off/basic).',
+            'export function crucibleYtGuardMatches(fm) {',
+            '    const under = (set, d) => [ ...set ].some(h => h === d || h.endsWith(`.${d}`) || d.endsWith(`.${h}`));',
+            "    const allOn = fm.optimal.has('all-urls') || fm.complete.has('all-urls');",
+            '    const out = [];',
+            "    for ( const d of [ 'youtube.com', 'youtube-nocookie.com' ] ) {",
+            '        const off = under(fm.none, d) || under(fm.basic, d);',
+            '        const on = under(fm.optimal, d) || under(fm.complete, d);',
+            '        if ( on || (allOn && !off) ) { out.push(`*://*.${d}/*`, `*://${d}/*`); }',
+            '    }',
+            '    return out;',
+            '}',
+            'function registerCrucibleYtGuard(context) {',
+            '    const matches = crucibleYtGuardMatches(context.filteringModeDetails);',
+            '    if ( matches.length === 0 ) { return; }',
+            "    context.toAdd.push({ id: 'crucible-yt-guard', js: [ '/crucible/yt-audio-guard.js' ], matches,",
+            "        allFrames: true, runAt: 'document_start', world: 'MAIN' });",
+            '}',
+            '',
+        ].join('\n');
+        fs.writeFileSync(sm, s2.replace(REG, fn + REG).replace(TOOLBAR,
+            '        registerToolbarIconToggler(context),\n        registerCrucibleYtGuard(context),\n    ]);'));
     }
 }
 // 4b (2026-11-11, desktop-app link) — fixed extension ID (public key; the private key is kept off-repo in

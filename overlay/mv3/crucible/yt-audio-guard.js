@@ -6,7 +6,8 @@
  *          prior mute state only after the video is playing again ('seeked' when a seek was involved, then
  *          'playing', then +150 ms). A 2 s safety timer always restores it, so a video is never left muted.
  *          Only `muted` is touched — the user's volume level is never read-modified-written.
- * Runs:    MAIN world, document_start, all frames, YouTube hosts only (manifest content_scripts).
+ * Runs:    MAIN world, document_start, all frames, YouTube hosts only, and only while YouTube is being filtered
+ *          (registered by js/scripting-manager.js, patched in tools/apply-overlay.mjs 4a2/4d2; off = not injected).
  * Author:  CRUCiBLE CAPiTAL SYSTEMS LLC (Claude Opus 5.5 for Wyatt Shaw), 2026-11-15 · License: GPLv3
  * Replaces: nothing · Related: tools/apply-overlay.mjs (adds the manifest entry), tools/test-yt-audio-guard.mjs
  * Deactivate-safe: yes (removing the manifest entry removes it; it changes no stored settings)
