@@ -85,6 +85,19 @@ for ( const r of res ) { if ( EXTRA_ON.includes(r.id) ) { r.enabled = true; } }
 res.unshift({ id: 'crucible-scam', enabled: true, path: '/rulesets/main/crucible-scam.json' });
 m.declarative_net_request.rule_resources = res;
 delete m.update_url;
+// 4a2 (2026-12-30) — with blocking off everywhere (signed out, or the app's switch) the engine's list of allowed sites is
+//     empty, and it then registers its in-page ad scripts (YouTube included) for EVERY site. Register none, so "off"
+//     is really off. All targets (found on Android; the same engine code ships in Safari and Chromium).
+{
+    const sm = path.join(out, 'js/scripting-manager.js');
+    const smSrc = fs.readFileSync(sm, 'utf8');
+    const WORLD = "    for ( const world of [ 'ISOLATED', 'MAIN' ] ) {\n        const js = [];";
+    if ( !smSrc.includes('CRUCiBLE: off means off') ) {
+        if ( !smSrc.includes(WORLD) ) { console.error('scripting-manager.js: scriptlet anchor not found'); process.exit(1); }
+        fs.writeFileSync(sm, smSrc.replace(WORLD,
+            "    if ( !hasBroadHostPermission && permissionGrantedHostnames.length === 0 ) { return; } // CRUCiBLE: off means off\n" + WORLD));
+    }
+}
 // 4b (2026-11-11, desktop-app link) — fixed extension ID (public key; the private key is kept off-repo in
 //     ~/.crucible-keys, needed for the store upload) + permission to talk to the app's local connector.
 if ( !isSafari ) { m.key = fs.readFileSync(path.join(root, 'overlay/manifest-key.txt'), 'utf8').trim(); }   // Chromium fixed ID only
