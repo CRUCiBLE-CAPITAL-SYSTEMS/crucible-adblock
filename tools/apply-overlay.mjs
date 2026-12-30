@@ -90,6 +90,7 @@ delete m.update_url;
 //     (per-site switch and instant sign-in changes).
 const isAndroid = path.basename(out) === 'android';
 if ( isAndroid ) {
+    m.name = NAME;
     m.browser_specific_settings = { gecko: { id: 'blocker@gocruciblesecurity.com', strict_min_version: '128.0' } };
     m.background = { scripts: [ '/crucible/sw.js', '/crucible/android.js' ], type: 'module' };
     m.permissions = Array.from(new Set([ ...(m.permissions || []), 'geckoViewAddons' ]));
