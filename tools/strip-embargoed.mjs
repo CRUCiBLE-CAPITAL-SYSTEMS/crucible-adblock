@@ -1,5 +1,5 @@
 /*******************************************************************************
- * tools/strip-embargoed.mjs v1.0.0 — keep U.S.-embargoed sites out of the blocker
+ * tools/strip-embargoed.mjs v1.1.0 — keep U.S.-embargoed sites out of the blocker
  * Purpose: Apple rejected the CRUCiBLE Security iOS app (Guideline 5, 2026-12-17) because the Safari
  *          blocker's compiled rules contained Iranian web addresses (offerdaily.ir, l.vrgl.ir, ...).
  *          Two modes:
@@ -19,7 +19,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const TLD = '(?:ir|cu|sy|kp)';
+const TLD = '(?:ir|cu|sy|kp|xn--mgba3a4f16a|xn--mgba3a4fra|xn--ogbpf8fl)';   // + Iran/Syria punycode TLDs
 // a hostname label sequence ending in an embargoed TLD, not followed by more hostname characters
 const HOST = new RegExp(`(?<![a-z0-9_-])(?:[a-z0-9-]+\\.)+${TLD}(?![a-z0-9_.-]*[a-z0-9_-])`, 'i');
 const HOST_G = new RegExp(HOST.source, 'gi');
@@ -29,9 +29,11 @@ const isBad = s => HOST.test(s.replace(/^~/, '').replace(/^\*\./, ''));
 // 2026-12-30. Names count only inside a hostname.
 const EXTRA = new RegExp([
     'hamtamovie\\.', 'offerdaily\\.', 'vrgl\\.',
-    '(?<![a-z0-9-])(?:aparat\\.com|mehrnews\\.com|presstv\\.(?:com|co\\.uk)|varzesh3\\.com|namnak\\.com|yektanet\\.com|clickyab\\.com|najva\\.com|sabavision\\.com|torob\\.com|adro\\.co|allcrimea\\.net)(?![a-z0-9-])',
-    '(?<![a-z])(?:iran|crimea|krym|donetsk|lugansk|luhansk)[a-z0-9-]*\\.(?:com|net|org|info|news|ru|su|ua|tv|co|me)(?![a-z0-9-])',
-    '-(?:donetsk|lugansk|luhansk|crimea)\\.(?:com|net|org|info|news|ru|su|ua)(?![a-z0-9-])',
+    // named Iranian / Cuban / Syrian / North Korean state or Iran-run sites on other endings
+    '(?<![a-z0-9-])(?:aparat\\.[a-z.]+|mehrnews\\.com|presstv\\.(?:com|co\\.uk|tv)|varzesh3\\.com|namnak\\.com|yektanet\\.[a-z.]+|aparatsport\\.com|clickyab\\.com|najva\\.com|sabavision\\.com|torob\\.com|adro\\.co|tehrantimes\\.com|irna\\.com|farsnews\\.com|tasnimnews\\.com|digikala\\.com|filimo\\.com|telewebion\\.com|cubadebate\\.com|sana-syria\\.com|kcnawatch\\.org|allcrimea\\.net|kerchinfo\\.com|poravkrym\\.ru|sevastopolmedia\\.ru)(?![a-z0-9-])',
+    // place words of the embargoed areas as a whole word in a hostname (iran.com, my-iran.com, sevastopol.su, kerch.fm);
+    // "krymsk" (a town in Russia) and words like "crimeagc" are not matched
+    '(?<![a-z])(?:iran(?:ian)?|tehran|crimea(?:n)?|krym|donetsk|lugansk|luhansk|sevastopol|simferopol|kerch|yalta)(?![a-z])[a-z0-9-]*\\.(?:[a-z]{2,4}\\.)?(?:com|net|org|info|news|ru|su|ua|tv|co|me|fm)(?![a-z0-9-])',
 ].join('|'), 'i');
 
 function cleanLine(line) {
