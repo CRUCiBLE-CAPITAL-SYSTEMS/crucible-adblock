@@ -105,6 +105,16 @@ if ( isAndroid ) {
         if ( !src.includes(CMD) ) { console.error('background.js: commands listener not found'); process.exit(1); }
         fs.writeFileSync(bg, src.replace(CMD, 'browser.commands?.onCommand.addListener('));
     }
+    // With blocking off everywhere (signed out, or the app's switch) the engine's list of allowed sites is empty, and
+    // it then registers its in-page ad scripts for EVERY site. Register none, so "off" is really off.
+    const sm = path.join(out, 'js/scripting-manager.js');
+    const smSrc = fs.readFileSync(sm, 'utf8');
+    const WORLD = "    for ( const world of [ 'ISOLATED', 'MAIN' ] ) {\n        const js = [];";
+    if ( !smSrc.includes('CRUCiBLE: off means off') ) {
+        if ( !smSrc.includes(WORLD) ) { console.error('scripting-manager.js: scriptlet anchor not found'); process.exit(1); }
+        fs.writeFileSync(sm, smSrc.replace(WORLD,
+            "    if ( !hasBroadHostPermission && permissionGrantedHostnames.length === 0 ) { return; } // CRUCiBLE: off means off\n" + WORLD));
+    }
 }
 // 4b (2026-11-11, desktop-app link) — fixed extension ID (public key; the private key is kept off-repo in
 //     ~/.crucible-keys, needed for the store upload) + permission to talk to the app's local connector.
