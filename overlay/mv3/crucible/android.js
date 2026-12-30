@@ -37,7 +37,11 @@ let queue = Promise.resolve();
 port.onMessage.addListener(msg => { queue = queue.then(( ) => handle(msg)).catch(( ) => {}); });
 
 // First start: wait for the account gate and the engine's in-page scripts before the app loads its first page.
+const step = what => console.log(`crucible/android: ${what} +${Math.round(performance.now())}ms`);   // shown in test builds only
 queue = queue.then(async ( ) => {
+    step('start');
     await applyGate();
+    step('account gate applied, default mode ' + await getDefaultFilteringMode());
     await registerContentScripts();
-}).catch(( ) => {}).then(( ) => { port.postMessage({ what: 'ready' }); });
+    step('in-page scripts registered');
+}).catch(reason => { console.error(`crucible/android: ${reason}`); }).then(( ) => { port.postMessage({ what: 'ready' }); });
