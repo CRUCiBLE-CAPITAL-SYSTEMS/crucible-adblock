@@ -105,6 +105,7 @@ if ( isAndroid ) {
         if ( !src.includes(CMD) ) { console.error('background.js: commands listener not found'); process.exit(1); }
         fs.writeFileSync(bg, src.replace(CMD, 'browser.commands?.onCommand.addListener('));
     }
+    fs.rmSync(path.join(out, 'rulesets/debug'), { recursive: true, force: true });   // developer copies, 50 MB
     // With blocking off everywhere (signed out, or the app's switch) the engine's list of allowed sites is empty, and
     // it then registers its in-page ad scripts for EVERY site. Register none, so "off" is really off.
     const sm = path.join(out, 'js/scripting-manager.js');

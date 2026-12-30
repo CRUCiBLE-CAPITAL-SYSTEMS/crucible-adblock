@@ -25,7 +25,14 @@ const HOST = new RegExp(`(?<![a-z0-9_-])(?:[a-z0-9-]+\\.)+${TLD}(?![a-z0-9_.-]*[
 const HOST_G = new RegExp(HOST.source, 'gi');
 const isBad = s => HOST.test(s.replace(/^~/, '').replace(/^\*\./, ''));
 // other names the reviewers flagged that are not on embargoed TLDs
-const EXTRA = /hamtamovie\.|offerdaily\.|vrgl\./i;
+// Iranian-run sites on other endings, and sites of the embargoed regions (Crimea, Donetsk, Luhansk), found by audit
+// 2026-12-30. Names count only inside a hostname.
+const EXTRA = new RegExp([
+    'hamtamovie\\.', 'offerdaily\\.', 'vrgl\\.',
+    '(?<![a-z0-9-])(?:aparat\\.com|mehrnews\\.com|presstv\\.(?:com|co\\.uk)|varzesh3\\.com|namnak\\.com|yektanet\\.com|clickyab\\.com|najva\\.com|sabavision\\.com|torob\\.com|adro\\.co)(?![a-z0-9-])',
+    '(?<![a-z])(?:iran|crimea|krym|donetsk|lugansk|luhansk)[a-z0-9-]*\\.(?:com|net|org|info|news|ru|su|ua|tv|co|me)(?![a-z0-9-])',
+    '-(?:donetsk|lugansk|luhansk|crimea)\\.(?:com|net|org|info|news|ru|su|ua)(?![a-z0-9-])',
+].join('|'), 'i');
 
 function cleanLine(line) {
     if ( !HOST.test(line) && !EXTRA.test(line) ) { return line; }

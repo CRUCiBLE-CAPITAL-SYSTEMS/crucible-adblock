@@ -26,8 +26,7 @@ async function handle(msg) {
         await applyGate();
     } else if ( msg.what === 'setSite' ) {
         const def = await getDefaultFilteringMode();
-        // "on" = follow the default (or optimal when the default is off); "off" = no filtering on this site
-        await setFilteringMode(msg.host, msg.on ? (def > 0 ? def : 2) : 0);
+        await setFilteringMode(msg.host, msg.on ? def : 0);   // "on" = follow the default, never more than the account allows
         await registerContentScripts();
     }
     port.postMessage(Object.assign({ what: 'state', id: msg.id }, await state(msg.host)));

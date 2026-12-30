@@ -44,3 +44,11 @@ visits ad-test pages, and saves screenshots plus blocked-request counts.
 
 ## License
 GPLv3: see `LICENSE`.
+
+## Android (the Safe Browser in the CRUCiBLE Security app)
+
+`./build.sh android` builds `dist/android`: the engine's Firefox build with the CRUCiBLE overlay, embargoed-country
+sites removed (same check as Safari), plus `crucible/android.js`, the link to the app. The app loads it into
+GeckoView 162.0.20261218144139 (Mozilla, unmodified, Mozilla Public License 2.0; source:
+https://github.com/mozilla-firefox/firefox). This folder and build script are the corresponding source (GPLv3) for
+the blocker shipped in the app.
