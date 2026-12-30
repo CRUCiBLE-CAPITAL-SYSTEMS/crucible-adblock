@@ -30,8 +30,9 @@ const isBad = s => HOST.test(s.replace(/^~/, '').replace(/^\*\./, ''));
 const EXTRA = new RegExp([
     'hamtamovie\\.', 'offerdaily\\.', 'vrgl\\.',
     '(?<![a-z0-9-])(?:aparat\\.com|mehrnews\\.com|presstv\\.(?:com|co\\.uk)|varzesh3\\.com|namnak\\.com|yektanet\\.com|clickyab\\.com|najva\\.com|sabavision\\.com|torob\\.com|adro\\.co|allcrimea\\.net)(?![a-z0-9-])',
-    '(?<![a-z])(?:iran|crimea|krym|donetsk|lugansk|luhansk)[a-z0-9-]*\\.(?:com|net|org|info|news|ru|su|ua|tv|co|me)(?![a-z0-9-])',
-    '-(?:donetsk|lugansk|luhansk|crimea)\\.(?:com|net|org|info|news|ru|su|ua)(?![a-z0-9-])',
+    '(?<![a-z0-9-])(?:tehrantimes\\.com|downloadha\\.com|farsroid\\.com|c-inform\\.info|zadonbass\\.org)(?![a-z0-9-])',
+    '(?<![a-z])iran[a-z0-9-]*\\.(?:com|net|org|info|news|ru|su|ua|tv|co|me)(?![a-z0-9-])',
+    '(?<![a-z0-9-])[a-z0-9-]*(?:crimea|krym|sevastopol|donbass|donetsk|lugansk|luhansk)[a-z0-9-]*(?:\\.2bb)?\\.(?:com|net|org|info|news|name|ru|su|ua|tv|co|me)(?![a-z0-9-])',
 ].join('|'), 'i');
 
 function cleanLine(line) {

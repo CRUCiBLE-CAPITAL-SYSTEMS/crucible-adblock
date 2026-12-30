@@ -33,7 +33,10 @@ async function handle(msg) {
 }
 
 let queue = Promise.resolve();
-port.onMessage.addListener(msg => { queue = queue.then(( ) => handle(msg)).catch(reason => { step(`${msg.what} failed: ${reason}`); }); });
+port.onMessage.addListener(msg => { queue = queue.then(( ) => handle(msg)).catch(reason => {
+    step(`${msg.what} failed: ${reason}`);   // still answer, so the app never waits forever
+    port.postMessage({ what: 'state', id: msg.id, host: msg.host || '', blocking: false, gate: false });
+}); });
 
 // First start: wait for the account gate and the engine's in-page scripts before the app loads its first page.
 const step = what => port.postMessage({ what: 'log', text: `${what} +${Math.round(performance.now())}ms` });   // the app prints these in test builds only
