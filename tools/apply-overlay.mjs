@@ -96,6 +96,15 @@ if ( isAndroid ) {
     m.permissions = Array.from(new Set([ ...(m.permissions || []), 'geckoViewAddons' ]));
     delete m.optional_permissions;
     delete m.commands;
+    // Android has no keyboard-shortcut API. Unguarded, this one line throws while the background script loads, so the
+    // engine never starts and android.js never runs (found on the emulator 2026-12-30).
+    const bg = path.join(out, 'js/background.js');
+    const src = fs.readFileSync(bg, 'utf8');
+    const CMD = 'browser.commands.onCommand.addListener(';
+    if ( !src.includes('browser.commands?.onCommand') ) {
+        if ( !src.includes(CMD) ) { console.error('background.js: commands listener not found'); process.exit(1); }
+        fs.writeFileSync(bg, src.replace(CMD, 'browser.commands?.onCommand.addListener('));
+    }
 }
 // 4b (2026-11-11, desktop-app link) — fixed extension ID (public key; the private key is kept off-repo in
 //     ~/.crucible-keys, needed for the store upload) + permission to talk to the app's local connector.
