@@ -29,6 +29,8 @@ const isBad = s => HOST.test(s.replace(/^~/, '').replace(/^\*\./, ''));
 // 2026-12-30. Names count only inside a hostname.
 const EXTRA = new RegExp([
     'hamtamovie\\.', 'offerdaily\\.', 'vrgl\\.',
+    // a bare embargoed ending used as a URL pattern (fra-0: ".ir/ads/" = any Iranian site's /ads/ path)
+    '(?<![a-z0-9-])\\.(?:ir|cu|sy|kp)[/^]',
     // named Iranian / Cuban / Syrian / North Korean state or Iran-run sites on other endings
     '(?<![a-z0-9-])(?:aparat\\.[a-z.]+|mehrnews\\.com|presstv\\.(?:com|co\\.uk|tv)|varzesh3\\.com|namnak\\.com|yektanet\\.[a-z.]+|aparatsport\\.com|clickyab\\.com|najva\\.com|sabavision\\.com|torob\\.com|adro\\.co|tehrantimes\\.com|irna\\.com|farsnews\\.com|tasnimnews\\.com|digikala\\.com|filimo\\.com|telewebion\\.com|cubadebate\\.com|sana-syria\\.com|kcnawatch\\.org|allcrimea\\.net|kerchinfo\\.com|poravkrym\\.ru|sevastopolmedia\\.ru)(?![a-z0-9-])',
     // place words of the embargoed areas as a whole word in a hostname (iran.com, my-iran.com, sevastopol.su, kerch.fm);
